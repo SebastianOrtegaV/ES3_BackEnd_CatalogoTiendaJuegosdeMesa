@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Mis pedidos{% endblock %}
+{% block contenido %}
+<div class="container">
+    <h1>Mis pedidos</h1>
+    {% if pedidos %}
+    <table class="tabla">
+        <thead>
+            <tr><th>Código</th><th>Juego</th><th>Cantidad</th><th>Total</th><th>Fecha</th></tr>
+        </thead>
+        <tbody>
+            {% for p in pedidos %}
+            <tr>
+                <td><a href="{% url 'catalogo:comprobante' p.codigo %}">{{ p.codigo }}</a></td>
+                <td>{{ p.juego.nombre }}</td>
+                <td>{{ p.cantidad }}</td>
+                <td>{{ p.total_clp }}</td>
+                <td>{{ p.fecha|date:"d/m/Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Aún no has hecho pedidos.</p>
+    {% endif %}
+    <a href="{% url 'catalogo:lista_juegos' %}" class="btn-volver">← Volver al catálogo</a>
+</div>
+{% endblock %}

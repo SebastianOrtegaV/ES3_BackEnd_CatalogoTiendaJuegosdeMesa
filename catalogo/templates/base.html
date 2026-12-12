@@ -9,6 +9,8 @@
         nav a { color: white; text-decoration: none; margin-right: 20px; font-weight: bold; }
         nav .usuario { color: #ecf0f1; margin-right: 12px; }
         .form-salir { display: inline; }
+        .tabla { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .tabla th, .tabla td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
         main { padding: 20px 40px; }
         h1 { text-align: center; color: #333; }
         .precio { color: #27ae60; font-weight: bold; }
@@ -35,6 +37,7 @@
         <a href="{% url 'catalogo:lista_juegos' %}">Inicio</a>
         <a href="{% url 'admin:index' %}">Administración</a>
         {% if user.is_authenticated %}
+            <a href="{% url 'catalogo:mis_pedidos' %}">Mis pedidos</a>
             <span class="usuario">Hola, {{ user.first_name|default:user.username }}</span>
             <form method="post" action="{% url 'cuentas:logout' %}" class="form-salir">
                 {% csrf_token %}

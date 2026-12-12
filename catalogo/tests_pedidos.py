@@ -48,3 +48,43 @@ class PedidoConCuentaTests(TestCase):
         self.juego.save()
         self.client.post(self.url, {'telefono': '1', 'cantidad': 3})
         self.assertEqual(Pedido.objects.count(), 0)
+
+
+class MisPedidosTests(TestCase):
+    def setUp(self):
+        cat = Categoria.objects.create(nombre='Estrategia')
+        self.juego = Juego.objects.create(categoria=cat, nombre='Catan', precio=24990, stock=10)
+        self.ana = User.objects.create_user('ana', 'ana@correo.cl', 'Inacap.2026')
+        self.beto = User.objects.create_user('beto', 'beto@correo.cl', 'Inacap.2026')
+        self.p_ana = Pedido.objects.create(juego=self.juego, usuario=self.ana, nombre='ana',
+                                           email='ana@correo.cl', telefono='1', cantidad=1)
+        self.p_ana2 = Pedido.objects.create(juego=self.juego, usuario=self.ana, nombre='ana',
+                                            email='ana@correo.cl', telefono='1', cantidad=2)
+        self.p_beto = Pedido.objects.create(juego=self.juego, usuario=self.beto, nombre='beto',
+                                            email='beto@correo.cl', telefono='1', cantidad=3)
+
+    def test_mis_pedidos_exige_sesion(self):
+        r = self.client.get(reverse('catalogo:mis_pedidos'))
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(reverse('cuentas:login'), r['Location'])
+
+    def test_mis_pedidos_solo_muestra_los_propios_del_mas_reciente_al_mas_antiguo(self):
+        self.client.login(username='ana', password='Inacap.2026')
+        r = self.client.get(reverse('catalogo:mis_pedidos'))
+        self.assertEqual(list(r.context['pedidos']), [self.p_ana2, self.p_ana])
+        self.assertNotContains(r, self.p_beto.codigo)
+        self.assertContains(r, '$49.980')
+
+    def test_comprobante_propio(self):
+        self.client.login(username='ana', password='Inacap.2026')
+        r = self.client.get(reverse('catalogo:comprobante', args=[self.p_ana.codigo]))
+        self.assertEqual(r.status_code, 200)
+
+    def test_comprobante_ajeno_da_404(self):
+        self.client.login(username='ana', password='Inacap.2026')
+        r = self.client.get(reverse('catalogo:comprobante', args=[self.p_beto.codigo]))
+        self.assertEqual(r.status_code, 404)
+
+    def test_comprobante_sin_sesion_va_al_login(self):
+        r = self.client.get(reverse('catalogo:comprobante', args=[self.p_ana.codigo]))
+        self.assertEqual(r.status_code, 302)

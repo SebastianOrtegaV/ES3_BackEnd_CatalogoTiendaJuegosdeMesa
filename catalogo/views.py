@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from .models import Juego, Categoria, Pedido
 from .forms import PedidoForm
@@ -49,6 +50,18 @@ def detalle_juego(request, pk):
 
     return render(request, 'catalogo/detalle.html', {'juego': juego, 'form': form})
 
+@login_required
 def comprobante(request, codigo):
-    pedido = get_object_or_404(Pedido.objects.select_related('juego'), codigo=codigo)
+    # Solo el dueño del pedido puede verlo; para cualquier otra cuenta es 404.
+    pedido = get_object_or_404(
+        Pedido.objects.select_related('juego'),
+        codigo=codigo, usuario=request.user
+    )
     return render(request, 'catalogo/comprobante.html', {'pedido': pedido})
+
+
+@login_required
+def mis_pedidos(request):
+    pedidos = (Pedido.objects.select_related('juego')
+               .filter(usuario=request.user).order_by('-fecha'))
+    return render(request, 'catalogo/mis_pedidos.html', {'pedidos': pedidos})

@@ -10,7 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,13 +22,30 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-^9==ki0y%ll3)6^rq3olc*t9yg_vkar-7)rvgt5&mmjx2z6_k_'
+def _lista_desde_env(nombre):
+    """Lee una lista separada por comas desde una variable de entorno."""
+    return [x.strip() for x in os.environ.get(nombre, '').split(',') if x.strip()]
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
 
-ALLOWED_HOSTS = []
+# Modo depuración: en el servidor se define DEBUG=False.
+# Sin la variable, se asume desarrollo local (DEBUG activado).
+DEBUG = os.environ.get('DEBUG', 'True').strip().lower() in ('1', 'true', 'yes', 'si')
+
+# La clave secreta del servidor se define en la variable SECRET_KEY y no se sube al repositorio.
+# La clave de abajo solo se usa en desarrollo local.
+SECRET_KEY = os.environ.get('SECRET_KEY')
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = 'django-insecure-solo-para-desarrollo-local'
+    else:
+        raise ImproperlyConfigured('Con DEBUG desactivado se debe definir la variable de entorno SECRET_KEY.')
+
+# Solo se responde a la máquina local y a los dominios indicados en ALLOWED_HOSTS
+# (ejemplo: ALLOWED_HOSTS=mitienda.onrender.com).
+ALLOWED_HOSTS = ['localhost', '127.0.0.1'] + _lista_desde_env('ALLOWED_HOSTS')
+
+# Orígenes de confianza para CSRF, con esquema (ejemplo: CSRF_TRUSTED_ORIGINS=https://mitienda.onrender.com).
+CSRF_TRUSTED_ORIGINS = _lista_desde_env('CSRF_TRUSTED_ORIGINS')
 
 
 # Application definition

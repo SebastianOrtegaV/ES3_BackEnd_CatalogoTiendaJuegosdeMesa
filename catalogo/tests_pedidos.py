@@ -88,3 +88,17 @@ class MisPedidosTests(TestCase):
     def test_comprobante_sin_sesion_va_al_login(self):
         r = self.client.get(reverse('catalogo:comprobante', args=[self.p_ana.codigo]))
         self.assertEqual(r.status_code, 302)
+
+
+class PanelPedidosTests(TestCase):
+    def test_listado_del_panel_muestra_la_cuenta(self):
+        cat = Categoria.objects.create(nombre='Estrategia')
+        juego = Juego.objects.create(categoria=cat, nombre='Catan', precio=24990, stock=10)
+        ana = User.objects.create_user('ana', 'ana@correo.cl', 'Inacap.2026')
+        Pedido.objects.create(juego=juego, usuario=ana, nombre='Ana', email='ana@correo.cl',
+                              telefono='1', cantidad=1)
+        User.objects.create_superuser('root', 'root@correo.cl', 'Inacap.2026')
+        self.client.login(username='root', password='Inacap.2026')
+        r = self.client.get(reverse('admin:catalogo_pedido_changelist'))
+        self.assertContains(r, 'Cuenta')
+        self.assertContains(r, 'ana')

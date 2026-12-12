@@ -18,7 +18,7 @@ class JuegoAdmin(admin.ModelAdmin):
         return obj.precio_clp
 @admin.register(Pedido)
 class PedidoAdmin(admin.ModelAdmin):
-    list_display = ('codigo', 'juego', 'nombre', 'cantidad', 'fecha')
+    list_display = ('codigo', 'juego', 'usuario', 'nombre', 'cantidad', 'fecha')
     list_filter = ('juego',)
-    search_fields = ('nombre', 'email')
+    search_fields = ('nombre', 'email', 'usuario__username')
     readonly_fields = ('codigo', 'fecha')

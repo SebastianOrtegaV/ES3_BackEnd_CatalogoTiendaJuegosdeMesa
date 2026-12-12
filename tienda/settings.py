@@ -131,5 +131,10 @@ MAILERS = {
 }
 
 
+# Sesiones de usuario
+LOGIN_URL = 'cuentas:login'
+LOGIN_REDIRECT_URL = 'catalogo:lista_juegos'
+LOGOUT_REDIRECT_URL = 'catalogo:lista_juegos'
+
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'

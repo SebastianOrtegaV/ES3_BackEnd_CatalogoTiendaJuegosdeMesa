@@ -30,7 +30,12 @@
         <h2>Haz tu pedido</h2>
         {% if juego.agotado %}
             <p><strong>Agotado:</strong> por ahora no se pueden hacer pedidos de este juego.</p>
+        {% elif not user.is_authenticated %}
+            <p>Para hacer un pedido debes
+                <a href="{% url 'cuentas:login' %}?next={{ request.path|urlencode }}">iniciar sesión</a>
+                o <a href="{% url 'cuentas:registro' %}">crear una cuenta</a>.</p>
         {% else %}
+            <p>Pedido a nombre de <strong>{{ user.get_full_name|default:user.username }}</strong> ({{ user.email }}).</p>
             <form method="post" novalidate>
                 {% csrf_token %}
                 {{ form.non_field_errors }}

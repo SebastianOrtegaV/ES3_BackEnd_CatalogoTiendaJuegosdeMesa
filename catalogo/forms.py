@@ -5,7 +5,7 @@ from .models import Pedido
 class PedidoForm(forms.ModelForm):
     class Meta:
         model = Pedido
-        fields = ['nombre', 'email', 'telefono', 'cantidad']
+        fields = ['telefono', 'cantidad']
 
     def __init__(self, *args, juego, **kwargs):
         super().__init__(*args, **kwargs)

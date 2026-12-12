@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
 from .models import Juego, Categoria, Pedido
 from .forms import PedidoForm
 
@@ -29,10 +30,15 @@ def detalle_juego(request, pk):
     )
 
     if request.method == 'POST':
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
         form = PedidoForm(request.POST, juego=juego)
         if form.is_valid():
             pedido = form.save(commit=False)
             pedido.juego = juego
+            pedido.usuario = request.user
+            pedido.nombre = request.user.get_full_name() or request.user.username
+            pedido.email = request.user.email
             pedido.save()
             juego.stock -= pedido.cantidad
             juego.save()

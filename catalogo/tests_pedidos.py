@@ -1,0 +1,50 @@
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Categoria, Juego, Pedido
+
+
+class PedidoConCuentaTests(TestCase):
+    def setUp(self):
+        cat = Categoria.objects.create(nombre='Estrategia')
+        self.juego = Juego.objects.create(categoria=cat, nombre='Catan', precio=24990, stock=10)
+        self.user = User.objects.create_user(
+            'ana', 'ana@correo.cl', 'Inacap.2026', first_name='Ana', last_name='Soto')
+        self.url = reverse('catalogo:detalle_juego', args=[self.juego.pk])
+
+    def test_detalle_se_ve_sin_sesion(self):
+        r = self.client.get(self.url)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'iniciar sesión')
+
+    def test_pedir_sin_sesion_lleva_al_login_y_no_guarda(self):
+        r = self.client.post(self.url, {'telefono': '+56911112222', 'cantidad': 1})
+        self.assertRedirects(r, f"{reverse('cuentas:login')}?next={self.url}",
+                             fetch_redirect_response=False)
+        self.assertEqual(Pedido.objects.count(), 0)
+
+    def test_pedido_queda_asociado_a_la_cuenta(self):
+        self.client.login(username='ana', password='Inacap.2026')
+        r = self.client.post(self.url, {'telefono': '+56911112222', 'cantidad': 2})
+        pedido = Pedido.objects.get()
+        self.assertRedirects(r, reverse('catalogo:comprobante', args=[pedido.codigo]))
+        self.assertEqual(pedido.usuario, self.user)
+        self.assertEqual(pedido.nombre, 'Ana Soto')
+        self.assertEqual(pedido.email, 'ana@correo.cl')
+        self.juego.refresh_from_db()
+        self.assertEqual(self.juego.stock, 8)
+
+    def test_formulario_solo_pide_telefono_y_cantidad(self):
+        self.client.login(username='ana', password='Inacap.2026')
+        r = self.client.get(self.url)
+        self.assertEqual(list(r.context['form'].fields), ['telefono', 'cantidad'])
+
+    def test_se_mantienen_validaciones_de_cantidad_y_stock(self):
+        self.client.login(username='ana', password='Inacap.2026')
+        for cantidad in (0, 6):
+            self.client.post(self.url, {'telefono': '1', 'cantidad': cantidad})
+        self.juego.stock = 2
+        self.juego.save()
+        self.client.post(self.url, {'telefono': '1', 'cantidad': 3})
+        self.assertEqual(Pedido.objects.count(), 0)

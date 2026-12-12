@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 import uuid
 
@@ -50,6 +51,14 @@ class Pedido(models.Model):
         Juego,
         on_delete=models.CASCADE,
         related_name='pedidos',
+    )
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='pedidos',
+        verbose_name='cuenta',
     )
     nombre = models.CharField(max_length=100)
     email = models.EmailField(verbose_name='correo')

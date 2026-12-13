@@ -5,7 +5,7 @@ Catálogo de juegos de mesa con panel de administración, cuentas de usuario y p
 
 **Integrantes:** Eric Torrejón y Sebastián Ortega
 
-**URL pública:** _se completará al publicar la aplicación_
+**URL pública:** https://nnnagato.pythonanywhere.com (panel de administración en https://nnnagato.pythonanywhere.com/admin/)
 
 ## Cómo ejecutar en local
 

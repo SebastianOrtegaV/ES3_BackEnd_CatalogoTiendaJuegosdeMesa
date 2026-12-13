@@ -2,11 +2,12 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .views import CategoriaViewSet, JuegoViewSet
+from .views import CategoriaViewSet, JuegoViewSet, PedidoViewSet
 
 router = DefaultRouter()
 router.register('categorias', CategoriaViewSet, basename='categoria')
 router.register('juegos', JuegoViewSet, basename='juego')
+router.register('pedidos', PedidoViewSet, basename='pedido')
 
 urlpatterns = [
     # Obtiene el token de acceso y el de renovación con usuario y contraseña

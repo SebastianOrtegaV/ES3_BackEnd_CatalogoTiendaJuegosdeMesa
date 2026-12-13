@@ -1,7 +1,8 @@
 from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticated
 
-from catalogo.models import Categoria, Juego
-from .serializers import CategoriaSerializer, JuegoSerializer
+from catalogo.models import Categoria, Juego, Pedido
+from .serializers import CategoriaSerializer, JuegoSerializer, PedidoSerializer
 
 
 class CategoriaViewSet(viewsets.ReadOnlyModelViewSet):
@@ -36,3 +37,18 @@ class JuegoViewSet(viewsets.ReadOnlyModelViewSet):
             if buscar:
                 juegos = juegos.filter(nombre__icontains=buscar)
         return juegos
+
+
+class PedidoViewSet(viewsets.ModelViewSet):
+    """Pedidos de la cuenta autenticada.
+
+    Solo se puede listar, ver el detalle y crear. Los pedidos no se modifican
+    ni se eliminan por la API (responde 405). Un pedido ajeno responde 404.
+    """
+    serializer_class = PedidoSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ['get', 'post', 'head', 'options']
+
+    def get_queryset(self):
+        return (Pedido.objects.select_related('juego')
+                .filter(usuario=self.request.user).order_by('-fecha'))

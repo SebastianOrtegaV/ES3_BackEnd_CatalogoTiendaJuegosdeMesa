@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework_simplejwt.tokens import AccessToken
 
-from catalogo.models import Categoria, Juego
+from catalogo.models import Categoria, Juego, Pedido
 
 
 class ApiPublicaTests(TestCase):
@@ -148,3 +148,100 @@ class ApiTokensTests(TestCase):
         token.set_exp(from_time=timezone.now() - timedelta(hours=1), lifetime=timedelta(minutes=30))
         r = self.client.get('/api/juegos/', HTTP_AUTHORIZATION=f'Bearer {token}')
         self.assertEqual(r.status_code, 401)
+
+
+class ApiPedidosTests(TestCase):
+    def setUp(self):
+        cat = Categoria.objects.create(nombre='Estrategia')
+        self.catan = Juego.objects.create(categoria=cat, nombre='Catan', precio=24990, stock=10)
+        self.risk = Juego.objects.create(categoria=cat, nombre='Risk', precio=29990, stock=0)
+        self.dixit = Juego.objects.create(categoria=cat, nombre='Dixit', precio=19990, stock=5,
+                                          disponible=False)
+        self.ana = User.objects.create_user('ana', 'ana@correo.cl', 'Inacap.2026',
+                                            first_name='Ana', last_name='Soto')
+        self.beto = User.objects.create_user('beto', 'beto@correo.cl', 'Inacap.2026')
+        self.p_ana = Pedido.objects.create(juego=self.catan, usuario=self.ana, nombre='Ana Soto',
+                                           email='ana@correo.cl', telefono='1', cantidad=1)
+        self.p_ana2 = Pedido.objects.create(juego=self.catan, usuario=self.ana, nombre='Ana Soto',
+                                            email='ana@correo.cl', telefono='1', cantidad=2)
+        self.p_beto = Pedido.objects.create(juego=self.catan, usuario=self.beto, nombre='beto',
+                                            email='beto@correo.cl', telefono='1', cantidad=3)
+
+    def cabecera(self, usuario='ana'):
+        r = self.client.post('/api/token/', {'username': usuario, 'password': 'Inacap.2026'})
+        return {'HTTP_AUTHORIZATION': f"Bearer {r.json()['access']}"}
+
+    def crear(self, datos, usuario='ana'):
+        return self.client.post('/api/pedidos/', datos, **self.cabecera(usuario))
+
+    def test_sin_token_da_401(self):
+        self.assertEqual(self.client.get('/api/pedidos/').status_code, 401)
+        self.assertEqual(self.client.get(f'/api/pedidos/{self.p_ana.pk}/').status_code, 401)
+        self.assertEqual(self.client.post('/api/pedidos/', {}).status_code, 401)
+
+    def test_lista_solo_los_pedidos_propios_del_mas_reciente_al_mas_antiguo(self):
+        r = self.client.get('/api/pedidos/', **self.cabecera())
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual([p['id'] for p in r.json()], [self.p_ana2.pk, self.p_ana.pk])
+
+    def test_detalle_propio_y_ajeno(self):
+        r = self.client.get(f'/api/pedidos/{self.p_ana.pk}/', **self.cabecera())
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['codigo'], self.p_ana.codigo)
+        r = self.client.get(f'/api/pedidos/{self.p_beto.pk}/', **self.cabecera())
+        self.assertEqual(r.status_code, 404)
+
+    def test_crea_pedido_a_nombre_del_token_y_descuenta_stock(self):
+        r = self.crear({'juego': self.catan.pk, 'telefono': '+56911112222', 'cantidad': 2})
+        self.assertEqual(r.status_code, 201)
+        pedido = Pedido.objects.get(codigo=r.json()['codigo'])
+        self.assertEqual(pedido.usuario, self.ana)
+        self.assertEqual(pedido.nombre, 'Ana Soto')
+        self.assertEqual(pedido.email, 'ana@correo.cl')
+        self.assertEqual(r.json()['total'], 49980)
+        self.catan.refresh_from_db()
+        self.assertEqual(self.catan.stock, 8)
+
+    def test_el_duenio_no_se_toma_de_los_datos_enviados(self):
+        r = self.crear({'juego': self.catan.pk, 'telefono': '1', 'cantidad': 1,
+                        'usuario': self.beto.pk, 'nombre': 'Otro', 'email': 'otro@correo.cl'})
+        self.assertEqual(r.status_code, 201)
+        pedido = Pedido.objects.get(codigo=r.json()['codigo'])
+        self.assertEqual(pedido.usuario, self.ana)
+        self.assertEqual(pedido.nombre, 'Ana Soto')
+        self.assertEqual(pedido.email, 'ana@correo.cl')
+
+    def test_validaciones_responden_400_con_mensaje_y_no_guardan(self):
+        casos = [
+            ({'juego': self.catan.pk, 'telefono': '1', 'cantidad': 0}, 'cantidad', 'entre 1 y 5'),
+            ({'juego': self.catan.pk, 'telefono': '1', 'cantidad': 6}, 'cantidad', 'entre 1 y 5'),
+            ({'juego': self.risk.pk, 'telefono': '1', 'cantidad': 1}, 'juego', 'agotado'),
+            ({'juego': self.dixit.pk, 'telefono': '1', 'cantidad': 1}, 'juego', 'no está disponible'),
+            ({'juego': 9999, 'telefono': '1', 'cantidad': 1}, 'juego', ''),
+            ({'telefono': '1', 'cantidad': 1}, 'juego', ''),
+            ({'juego': self.catan.pk, 'cantidad': 1}, 'telefono', ''),
+        ]
+        antes = Pedido.objects.count()
+        for datos, campo, texto in casos:
+            r = self.crear(datos)
+            self.assertEqual(r.status_code, 400, datos)
+            self.assertIn(campo, r.json(), datos)
+            self.assertIn(texto, str(r.json()[campo]), datos)
+        self.assertEqual(Pedido.objects.count(), antes)
+        self.catan.refresh_from_db()
+        self.assertEqual(self.catan.stock, 10)
+
+    def test_no_se_puede_superar_el_stock(self):
+        self.catan.stock = 2
+        self.catan.save()
+        r = self.crear({'juego': self.catan.pk, 'telefono': '1', 'cantidad': 3})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('Solo quedan 2 unidades disponibles.', str(r.json()['cantidad']))
+
+    def test_los_pedidos_no_se_modifican_ni_eliminan(self):
+        url = f'/api/pedidos/{self.p_ana.pk}/'
+        h = self.cabecera()
+        self.assertEqual(self.client.put(url, {}, content_type='application/json', **h).status_code, 405)
+        self.assertEqual(self.client.patch(url, {}, content_type='application/json', **h).status_code, 405)
+        self.assertEqual(self.client.delete(url, **h).status_code, 405)
+        self.assertEqual(self.client.delete('/api/pedidos/', **h).status_code, 405)

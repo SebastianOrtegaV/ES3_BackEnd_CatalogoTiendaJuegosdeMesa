@@ -245,3 +245,90 @@ class ApiPedidosTests(TestCase):
         self.assertEqual(self.client.patch(url, {}, content_type='application/json', **h).status_code, 405)
         self.assertEqual(self.client.delete(url, **h).status_code, 405)
         self.assertEqual(self.client.delete('/api/pedidos/', **h).status_code, 405)
+
+
+class ApiStaffTests(TestCase):
+    def setUp(self):
+        cat = Categoria.objects.create(nombre='Estrategia')
+        self.catan = Juego.objects.create(categoria=cat, nombre='Catan', precio=24990, stock=10)
+        self.risk = Juego.objects.create(categoria=cat, nombre='Risk', precio=29990, stock=0)
+        self.dixit = Juego.objects.create(categoria=cat, nombre='Dixit', precio=19990, stock=5,
+                                          disponible=False)
+        User.objects.create_user('bodega', 'b@correo.cl', 'Inacap.2026', is_staff=True)
+        User.objects.create_user('cliente1', 'c1@correo.cl', 'Inacap.2026')
+
+    def cabecera(self, usuario):
+        r = self.client.post('/api/token/', {'username': usuario, 'password': 'Inacap.2026'})
+        return {'HTTP_AUTHORIZATION': f"Bearer {r.json()['access']}"}
+
+    def patch(self, juego, datos, usuario=None):
+        extra = self.cabecera(usuario) if usuario else {}
+        return self.client.patch(f'/api/juegos/{juego.pk}/', datos,
+                                 content_type='application/json', **extra)
+
+    def test_staff_modifica_precio_stock_y_disponibilidad(self):
+        r = self.patch(self.catan, {'precio': 19990, 'stock': 3, 'disponible': False}, 'bodega')
+        self.assertEqual(r.status_code, 200)
+        self.catan.refresh_from_db()
+        self.assertEqual((self.catan.precio, self.catan.stock, self.catan.disponible),
+                         (19990, 3, False))
+
+    def test_staff_repone_stock_de_un_juego_agotado(self):
+        self.assertTrue(self.client.get(f'/api/juegos/{self.risk.pk}/').json()['agotado'])
+        r = self.patch(self.risk, {'stock': 8}, 'bodega')
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.json()['agotado'])
+
+    def test_solo_se_modifican_precio_stock_y_disponible(self):
+        self.patch(self.catan, {'nombre': 'Otro nombre', 'precio': 1000}, 'bodega')
+        self.catan.refresh_from_db()
+        self.assertEqual(self.catan.nombre, 'Catan')
+        self.assertEqual(self.catan.precio, 1000)
+
+    def test_valores_invalidos_dan_400(self):
+        self.assertEqual(self.patch(self.catan, {'stock': -1}, 'bodega').status_code, 400)
+        self.assertEqual(self.patch(self.catan, {'precio': 'abc'}, 'bodega').status_code, 400)
+
+    def test_cuenta_sin_staff_recibe_403(self):
+        self.assertEqual(self.patch(self.catan, {'precio': 1}, 'cliente1').status_code, 403)
+        self.catan.refresh_from_db()
+        self.assertEqual(self.catan.precio, 24990)
+
+    def test_sin_token_recibe_401(self):
+        self.assertEqual(self.patch(self.catan, {'precio': 1}).status_code, 401)
+
+    def test_staff_ve_tambien_los_juegos_no_disponibles(self):
+        h = self.cabecera('bodega')
+        nombres = [j['nombre'] for j in self.client.get('/api/juegos/', **h).json()]
+        self.assertEqual(nombres, ['Catan', 'Risk', 'Dixit'])
+        self.assertEqual(self.client.get(f'/api/juegos/{self.dixit.pk}/', **h).status_code, 200)
+        r = self.patch(self.dixit, {'disponible': True}, 'bodega')
+        self.assertEqual(r.status_code, 200)
+
+    def test_publico_y_cuentas_sin_staff_no_ven_los_no_disponibles(self):
+        for extra in ({}, self.cabecera('cliente1')):
+            nombres = [j['nombre'] for j in self.client.get('/api/juegos/', **extra).json()]
+            self.assertEqual(nombres, ['Catan', 'Risk'])
+            self.assertEqual(
+                self.client.get(f'/api/juegos/{self.dixit.pk}/', **extra).status_code, 404)
+
+    def test_un_juego_dejado_no_disponible_sale_del_publico(self):
+        self.patch(self.catan, {'disponible': False}, 'bodega')
+        nombres = [j['nombre'] for j in self.client.get('/api/juegos/').json()]
+        self.assertEqual(nombres, ['Risk'])
+
+    def test_eliminar_responde_405_en_todas_las_rutas(self):
+        for usuario in ('bodega', 'cliente1'):
+            h = self.cabecera(usuario)
+            for url in ('/api/juegos/', f'/api/juegos/{self.catan.pk}/', '/api/categorias/',
+                        f'/api/categorias/{self.catan.categoria_id}/', '/api/pedidos/'):
+                self.assertEqual(self.client.delete(url, **h).status_code, 405, (usuario, url))
+        self.assertTrue(Juego.objects.filter(pk=self.catan.pk).exists())
+
+    def test_no_se_crean_ni_reemplazan_juegos_por_la_api(self):
+        h = self.cabecera('bodega')
+        r = self.client.post('/api/juegos/', {'nombre': 'Nuevo', 'precio': 1}, **h)
+        self.assertEqual(r.status_code, 405)
+        r = self.client.put(f'/api/juegos/{self.catan.pk}/', {'precio': 1},
+                            content_type='application/json', **h)
+        self.assertEqual(r.status_code, 405)

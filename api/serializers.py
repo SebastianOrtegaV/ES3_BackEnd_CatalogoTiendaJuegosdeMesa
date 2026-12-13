@@ -22,6 +22,8 @@ class JuegoSerializer(serializers.ModelSerializer):
             'id', 'nombre', 'categoria', 'descripcion', 'precio', 'jugadores',
             'edad_minima', 'stock', 'agotado', 'disponible', 'imagen',
         ]
+        # Por la API solo se modifican precio, stock y disponible (el staff, con PATCH).
+        read_only_fields = ['nombre', 'descripcion', 'jugadores', 'edad_minima']
 
 
 class PedidoSerializer(serializers.ModelSerializer):

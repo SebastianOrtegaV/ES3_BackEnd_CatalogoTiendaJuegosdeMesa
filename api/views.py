@@ -2,6 +2,7 @@ from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from catalogo.models import Categoria, Juego, Pedido
+from .permissions import SoloStaffModifica
 from .serializers import CategoriaSerializer, JuegoSerializer, PedidoSerializer
 
 
@@ -11,20 +12,27 @@ class CategoriaViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = CategoriaSerializer
 
 
-class JuegoViewSet(viewsets.ReadOnlyModelViewSet):
-    """Juegos disponibles para la venta (lectura pública).
+class JuegoViewSet(viewsets.ModelViewSet):
+    """Juegos del catálogo.
 
-    Un juego no disponible o inexistente responde 404 en el detalle.
+    El público (sin token) y las cuentas sin staff solo ven los juegos
+    disponibles; un juego no disponible o inexistente responde 404 en el detalle.
+    El staff con token ve también los no disponibles y puede modificar su
+    precio, stock y disponibilidad con PATCH (el resto de las cuentas recibe 403).
+    No se pueden crear ni eliminar juegos por la API (405).
 
     El listado se puede filtrar por categoría y buscar por nombre, y ambos
     parámetros se pueden usar a la vez:
     /api/juegos/?categoria=2&buscar=catan
     """
     serializer_class = JuegoSerializer
+    permission_classes = [SoloStaffModifica]
+    http_method_names = ['get', 'patch', 'head', 'options']
 
     def get_queryset(self):
-        juegos = (Juego.objects.select_related('categoria')
-                  .filter(disponible=True).order_by('id'))
+        juegos = Juego.objects.select_related('categoria').order_by('id')
+        if not self.request.user.is_staff:
+            juegos = juegos.filter(disponible=True)
 
         # El filtro y la búsqueda solo se aplican al listado, no al detalle.
         if self.action == 'list':

@@ -1,8 +1,8 @@
 from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from .models import Juego, Categoria, Pedido
+from .filtros import filtrar_por_categoria
 from .forms import PedidoForm
 
 def lista_juegos(request):
@@ -11,8 +11,7 @@ def lista_juegos(request):
 
     juegos = Juego.objects.select_related('categoria').filter(disponible=True)
 
-    if categoria_id:
-        juegos = juegos.filter(categoria_id=categoria_id)
+    juegos = filtrar_por_categoria(juegos, categoria_id)
     if busqueda:
         juegos = juegos.filter(nombre__icontains=busqueda)
 
@@ -33,7 +32,7 @@ def detalle_juego(request, pk):
     if request.method == 'POST':
         if not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path())
-        form = PedidoForm(request.POST, juego=juego)
+        form = PedidoForm(request.POST, juego=juego, usuario=request.user)
         if form.is_valid():
             pedido = form.save(commit=False)
             pedido.juego = juego

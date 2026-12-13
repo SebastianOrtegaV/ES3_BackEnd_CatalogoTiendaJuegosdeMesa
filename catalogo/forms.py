@@ -7,9 +7,18 @@ class PedidoForm(forms.ModelForm):
         model = Pedido
         fields = ['telefono', 'cantidad']
 
-    def __init__(self, *args, juego, **kwargs):
+    def __init__(self, *args, juego, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.juego = juego
+        self.usuario = usuario
+
+    def clean(self):
+        datos = super().clean()
+        # El correo del pedido se toma de la cuenta, así que la cuenta debe tenerlo.
+        if self.usuario is not None and not self.usuario.email:
+            raise forms.ValidationError(
+                'Tu cuenta no tiene un correo registrado, por lo que no puede hacer pedidos.')
+        return datos
 
     def clean_cantidad(self):
         cantidad = self.cleaned_data['cantidad']

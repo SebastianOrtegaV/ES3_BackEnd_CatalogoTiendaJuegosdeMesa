@@ -46,6 +46,9 @@ class PedidoSerializer(serializers.ModelSerializer):
 
     # Mismas reglas que el formulario del sitio (catalogo/forms.py)
     def validate(self, datos):
+        if not self.context['request'].user.email:
+            raise serializers.ValidationError(
+                'Tu cuenta no tiene un correo registrado, por lo que no puede hacer pedidos.')
         juego = datos['juego']
         cantidad = datos['cantidad']
         if not juego.disponible:

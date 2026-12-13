@@ -102,3 +102,37 @@ class PanelPedidosTests(TestCase):
         r = self.client.get(reverse('admin:catalogo_pedido_changelist'))
         self.assertContains(r, 'Cuenta')
         self.assertContains(r, 'ana')
+
+
+class FiltroCategoriaSeguroTests(TestCase):
+    def setUp(self):
+        cat = Categoria.objects.create(nombre='Estrategia')
+        Juego.objects.create(categoria=cat, nombre='Catan', precio=24990, stock=10)
+        self.cat = cat
+
+    def test_valores_raros_no_provocan_error_y_no_muestran_juegos(self):
+        for valor in ('abc', '-1', '99999999999999999999', '1.5', '%C2%B2', '%00'):
+            r = self.client.get('/?categoria=' + valor)
+            self.assertEqual(r.status_code, 200, valor)
+            self.assertEqual(list(r.context['juegos']), [], valor)
+
+    def test_categoria_valida_y_vacia_siguen_funcionando(self):
+        self.assertEqual(len(self.client.get(f'/?categoria={self.cat.pk}').context['juegos']), 1)
+        self.assertEqual(len(self.client.get('/?categoria=').context['juegos']), 1)
+
+
+class CuentaSinCorreoTests(TestCase):
+    def setUp(self):
+        cat = Categoria.objects.create(nombre='Estrategia')
+        self.juego = Juego.objects.create(categoria=cat, nombre='Catan', precio=24990, stock=10)
+        User.objects.create_user('sincorreo', '', 'Inacap.2026')
+
+    def test_sitio_no_guarda_pedido_si_la_cuenta_no_tiene_correo(self):
+        self.client.login(username='sincorreo', password='Inacap.2026')
+        r = self.client.post(reverse('catalogo:detalle_juego', args=[self.juego.pk]),
+                             {'telefono': '+56911112222', 'cantidad': 1})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'no tiene un correo registrado')
+        self.assertEqual(Pedido.objects.count(), 0)
+        self.juego.refresh_from_db()
+        self.assertEqual(self.juego.stock, 10)

@@ -1,6 +1,7 @@
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 
+from catalogo.filtros import filtrar_por_categoria
 from catalogo.models import Categoria, Juego, Pedido
 from .permissions import SoloStaffModifica
 from .serializers import CategoriaSerializer, JuegoSerializer, PedidoSerializer
@@ -36,10 +37,8 @@ class JuegoViewSet(viewsets.ModelViewSet):
 
         # El filtro y la búsqueda solo se aplican al listado, no al detalle.
         if self.action == 'list':
-            categoria = self.request.query_params.get('categoria', '').strip()
-            if categoria:
-                # Un valor que no es un número no coincide con ninguna categoría.
-                juegos = juegos.filter(categoria_id=categoria) if categoria.isdigit() else juegos.none()
+            # Un valor que no es un número válido no coincide con ninguna categoría.
+            juegos = filtrar_por_categoria(juegos, self.request.query_params.get('categoria'))
 
             buscar = self.request.query_params.get('buscar', '').strip()
             if buscar:

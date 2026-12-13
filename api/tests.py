@@ -332,3 +332,27 @@ class ApiStaffTests(TestCase):
         r = self.client.put(f'/api/juegos/{self.catan.pk}/', {'precio': 1},
                             content_type='application/json', **h)
         self.assertEqual(r.status_code, 405)
+
+
+class ApiCasosLimiteTests(TestCase):
+    def setUp(self):
+        cat = Categoria.objects.create(nombre='Estrategia')
+        self.catan = Juego.objects.create(categoria=cat, nombre='Catan', precio=24990, stock=10)
+        User.objects.create_user('sincorreo', '', 'Inacap.2026')
+
+    def cabecera(self, usuario):
+        r = self.client.post('/api/token/', {'username': usuario, 'password': 'Inacap.2026'})
+        return {'HTTP_AUTHORIZATION': f"Bearer {r.json()['access']}"}
+
+    def test_categoria_demasiado_grande_o_rara_no_da_error(self):
+        for valor in ('99999999999999999999', 'abc', '-1'):
+            r = self.client.get('/api/juegos/?categoria=' + valor)
+            self.assertEqual(r.status_code, 200, valor)
+            self.assertEqual(r.json(), [], valor)
+
+    def test_cuenta_sin_correo_no_puede_crear_pedidos(self):
+        r = self.client.post('/api/pedidos/', {'juego': self.catan.pk, 'telefono': '1', 'cantidad': 1},
+                             **self.cabecera('sincorreo'))
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('no tiene un correo registrado', str(r.json()))
+        self.assertEqual(Pedido.objects.count(), 0)

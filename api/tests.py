@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.test import TestCase
-from django.urls import reverse
+from django.utils import timezone
+from rest_framework_simplejwt.tokens import AccessToken
 
 from catalogo.models import Categoria, Juego
 
@@ -53,10 +56,11 @@ class ApiPublicaTests(TestCase):
     def test_escritura_sin_token_es_rechazada(self):
         datos = {'nombre': 'Nuevo', 'precio': 1000}
         for url in ('/api/juegos/', '/api/categorias/'):
-            self.assertIn(self.client.post(url, datos).status_code, (401, 403))
+            self.assertEqual(self.client.post(url, datos).status_code, 401)
         url = f'/api/juegos/{self.catan.pk}/'
-        self.assertIn(self.client.patch(url, {'precio': 1}, content_type='application/json').status_code, (401, 403))
-        self.assertIn(self.client.delete(url).status_code, (401, 403))
+        r = self.client.patch(url, {'precio': 1}, content_type='application/json')
+        self.assertEqual(r.status_code, 401)
+        self.assertEqual(self.client.delete(url).status_code, 401)
         self.catan.refresh_from_db()
         self.assertEqual(self.catan.precio, 24990)
 
@@ -101,3 +105,46 @@ class ApiFiltrosTests(TestCase):
         pk = Juego.objects.get(nombre='Dixit').pk
         r = self.client.get(f'/api/juegos/{pk}/?buscar=catan')
         self.assertEqual(r.status_code, 200)
+
+
+class ApiTokensTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('cliente1', 'c1@correo.cl', 'Inacap.2026')
+
+    def obtener_tokens(self, password='Inacap.2026'):
+        return self.client.post('/api/token/', {'username': 'cliente1', 'password': password})
+
+    def test_entrega_token_de_acceso_y_de_renovacion(self):
+        r = self.obtener_tokens()
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('access', r.json())
+        self.assertIn('refresh', r.json())
+
+    def test_credenciales_incorrectas_dan_401(self):
+        self.assertEqual(self.obtener_tokens('incorrecta').status_code, 401)
+
+    def test_token_de_acceso_dura_30_minutos(self):
+        access = AccessToken(self.obtener_tokens().json()['access'])
+        self.assertEqual(access['exp'] - access['iat'], 30 * 60)
+
+    def test_renueva_el_token_de_acceso(self):
+        refresh = self.obtener_tokens().json()['refresh']
+        r = self.client.post('/api/token/refresh/', {'refresh': refresh})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('access', r.json())
+
+    def test_el_token_de_acceso_no_sirve_para_renovar(self):
+        access = self.obtener_tokens().json()['access']
+        r = self.client.post('/api/token/refresh/', {'refresh': access})
+        self.assertEqual(r.status_code, 401)
+
+    def test_token_valido_se_acepta_en_la_cabecera(self):
+        access = self.obtener_tokens().json()['access']
+        r = self.client.get('/api/juegos/', HTTP_AUTHORIZATION=f'Bearer {access}')
+        self.assertEqual(r.status_code, 200)
+
+    def test_token_vencido_da_401(self):
+        token = AccessToken.for_user(self.user)
+        token.set_exp(from_time=timezone.now() - timedelta(hours=1), lifetime=timedelta(minutes=30))
+        r = self.client.get('/api/juegos/', HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(r.status_code, 401)

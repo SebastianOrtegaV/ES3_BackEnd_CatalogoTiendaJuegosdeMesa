@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -153,11 +154,21 @@ MAILERS = {
 }
 
 
-# Django REST Framework: lectura pública y escritura solo con autenticación
+# Django REST Framework: lectura pública y escritura solo con autenticación.
+# La API se autentica con tokens JWT enviados en la cabecera Authorization.
 REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ],
+}
+
+# Duración de los tokens JWT: el de acceso dura 30 minutos como máximo
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
 }
 
 # Sesiones de usuario

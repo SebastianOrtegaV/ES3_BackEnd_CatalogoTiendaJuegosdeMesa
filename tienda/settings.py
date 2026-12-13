@@ -142,6 +142,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+# Carpeta donde `python manage.py collectstatic` reúne los estilos del panel
+# (/admin/) para que el servidor los entregue cuando DEBUG está desactivado.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
 # Email
@@ -178,3 +181,12 @@ LOGOUT_REDIRECT_URL = 'catalogo:lista_juegos'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Seguridad en producción (solo cuando DEBUG está desactivado, es decir, en el servidor)
+if not DEBUG:
+    # Las cookies de sesión y de CSRF solo viajan por HTTPS
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # El servidor recibe las peticiones por HTTPS a través de un proxy: se confía
+    # en su cabecera para saber que la conexión original era segura.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')

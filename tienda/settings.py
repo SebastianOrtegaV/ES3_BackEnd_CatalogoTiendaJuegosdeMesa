@@ -59,6 +59,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'catalogo',
     'cuentas',
+    'rest_framework',
+    'api',
     'formulario',
 ]
 
@@ -150,6 +152,13 @@ MAILERS = {
     },
 }
 
+
+# Django REST Framework: lectura pública y escritura solo con autenticación
+REST_FRAMEWORK = {
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    ],
+}
 
 # Sesiones de usuario
 LOGIN_URL = 'cuentas:login'

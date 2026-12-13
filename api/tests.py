@@ -59,3 +59,45 @@ class ApiPublicaTests(TestCase):
         self.assertIn(self.client.delete(url).status_code, (401, 403))
         self.catan.refresh_from_db()
         self.assertEqual(self.catan.precio, 24990)
+
+
+class ApiFiltrosTests(TestCase):
+    def setUp(self):
+        self.estrategia = Categoria.objects.create(nombre='Estrategia')
+        self.familiar = Categoria.objects.create(nombre='Familiar')
+        Juego.objects.create(categoria=self.estrategia, nombre='Catan', precio=24990, stock=10)
+        Juego.objects.create(categoria=self.estrategia, nombre='Risk', precio=29990, stock=3)
+        Juego.objects.create(categoria=self.familiar, nombre='Catan Junior', precio=15990, stock=4)
+        Juego.objects.create(categoria=self.familiar, nombre='Dixit', precio=19990, stock=5)
+        Juego.objects.create(categoria=self.familiar, nombre='Dobble', precio=9990, stock=5,
+                             disponible=False)
+
+    def nombres(self, query):
+        r = self.client.get('/api/juegos/' + query)
+        self.assertEqual(r.status_code, 200)
+        return [j['nombre'] for j in r.json()]
+
+    def test_filtro_por_categoria(self):
+        self.assertEqual(self.nombres(f'?categoria={self.estrategia.pk}'), ['Catan', 'Risk'])
+
+    def test_busqueda_por_nombre_sin_distinguir_mayusculas(self):
+        self.assertEqual(self.nombres('?buscar=CATAN'), ['Catan', 'Catan Junior'])
+
+    def test_filtro_y_busqueda_combinados(self):
+        self.assertEqual(
+            self.nombres(f'?categoria={self.familiar.pk}&buscar=catan'), ['Catan Junior'])
+
+    def test_los_filtros_no_muestran_juegos_no_disponibles(self):
+        self.assertEqual(self.nombres(f'?categoria={self.familiar.pk}&buscar=dobble'), [])
+
+    def test_categoria_invalida_no_da_error(self):
+        self.assertEqual(self.nombres('?categoria=abc'), [])
+        self.assertEqual(self.nombres('?categoria=9999'), [])
+
+    def test_parametros_vacios_listan_todo(self):
+        self.assertEqual(len(self.nombres('?categoria=&buscar=')), 4)
+
+    def test_el_detalle_no_se_ve_afectado_por_los_filtros(self):
+        pk = Juego.objects.get(nombre='Dixit').pk
+        r = self.client.get(f'/api/juegos/{pk}/?buscar=catan')
+        self.assertEqual(r.status_code, 200)

@@ -8,3 +8,10 @@
   - **Soporte de base de datos y despliegue:** Nos ayudó a solucionar problemas específicos con la subida de la base de datos SQLite (`db.sqlite3`), la gestión del archivo `media/`, y la sincronización de usuarios, superusuarios y el grupo "Bodega" entre ambos computadores.
   - - **Guía y paso a paso del proyecto:** Nos ayudó a organizarnos y repartirnos las tareas, ya que por falta de tiempos por trabajo, necesitábamos que nuestros tiempos estuvieran
   estipulados con la máxima optimización para lograr la entrega espereada
+
+
+## Taller final (ES4)
+
+- **Herramienta:** Claude.
+- **Para qué:** mejora e implementación del front end (diseño del catálogo, inicio de sesión, registro, detalle de juegos, mis pedidos y comprobante).
+- **Cómo se usó:** utilizamos y nos quedamos con lo que nos entregó.

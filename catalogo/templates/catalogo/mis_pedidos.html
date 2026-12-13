@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Mis pedidos{% endblock %}
 {% block contenido %}
-<div class="container">
+<div class="tarjeta">
     <h1>Mis pedidos</h1>
     {% if pedidos %}
     <table class="tabla">
@@ -11,18 +11,22 @@
         <tbody>
             {% for p in pedidos %}
             <tr>
-                <td><a href="{% url 'catalogo:comprobante' p.codigo %}">{{ p.codigo }}</a></td>
-                <td>{{ p.juego.nombre }}</td>
-                <td>{{ p.cantidad }}</td>
-                <td>{{ p.total_clp }}</td>
-                <td>{{ p.fecha|date:"d/m/Y H:i" }}</td>
+                <td class="codigo" data-etiqueta="Código"><a href="{% url 'catalogo:comprobante' p.codigo %}">{{ p.codigo }}</a></td>
+                <td data-etiqueta="Juego">{{ p.juego.nombre }}</td>
+                <td data-etiqueta="Cantidad">{{ p.cantidad }}</td>
+                <td class="total" data-etiqueta="Total">{{ p.total_clp }}</td>
+                <td data-etiqueta="Fecha">{{ p.fecha|date:"d/m/Y H:i" }}</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
     {% else %}
-    <p>Aún no has hecho pedidos.</p>
+    <div class="vacio" style="box-shadow:none; padding: 30px 10px;">
+        <span class="emoji" aria-hidden="true">📦</span>
+        <h3>Aún no has hecho pedidos</h3>
+        <p>Cuando hagas un pedido aparecerá aquí, del más reciente al más antiguo.</p>
+        <a class="btn btn-verde" href="{% url 'catalogo:lista_juegos' %}">Explorar el catálogo</a>
+    </div>
     {% endif %}
-    <a href="{% url 'catalogo:lista_juegos' %}" class="btn-volver">← Volver al catálogo</a>
 </div>
 {% endblock %}

@@ -1,20 +1,28 @@
 {% extends "base.html" %}
 {% block titulo %}Crear cuenta{% endblock %}
 {% block contenido %}
-<div class="container">
-    <h1>Crear cuenta</h1>
-    <form method="post" novalidate>
-        {% csrf_token %}
-        {{ form.non_field_errors }}
-        {% for campo in form %}
-        <p>
-            {{ campo.label_tag }}
-            {{ campo }}
-            {{ campo.errors }}
-            {% if campo.help_text %}<small>{{ campo.help_text|safe }}</small>{% endif %}
-        </p>
-        {% endfor %}
-        <button type="submit">Registrarme</button>
-    </form>
+<div class="auth">
+    <div class="auth-tarjeta">
+        <div class="auth-cabecera">
+            <h1>Crear cuenta</h1>
+            <p>Regístrate para hacer pedidos y seguir tus compras.</p>
+        </div>
+        <div class="auth-cuerpo">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {% for campo in form %}
+                <div class="campo">
+                    {{ campo.label_tag }}
+                    {{ campo }}
+                    {{ campo.errors }}
+                    {% if campo.help_text %}<span class="ayuda">{{ campo.help_text|safe }}</span>{% endif %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-verde btn-ancho">Crear cuenta</button>
+            </form>
+            <p class="auth-pie">¿Ya tienes cuenta? <a href="{% url 'cuentas:login' %}">Inicia sesión</a></p>
+        </div>
+    </div>
 </div>
 {% endblock %}

@@ -1,17 +1,29 @@
 {% extends "base.html" %}
 {% block titulo %}Comprobante {{ pedido.codigo }}{% endblock %}
 {% block contenido %}
-<div class="container">
-    <h1>Comprobante de pedido</h1>
-    <ul>
-        <li>Código: <strong>{{ pedido.codigo }}</strong></li>
-        <li>Juego: {{ pedido.juego.nombre }}</li>
-        <li>Nombre: {{ pedido.nombre }}</li>
-        <li>Cantidad: {{ pedido.cantidad }}</li>
-        <li>Total: <strong>{{ pedido.total_clp }}</strong></li>
-        <li>Fecha y hora: {{ pedido.fecha }}</li>
-    </ul>
-    <p>Retiro en tienda.</p>
-    <a href="{% url 'catalogo:lista_juegos' %}" class="btn-volver">← Volver al catálogo</a>
+<div class="ticket">
+    <div class="ticket-cuerpo">
+        <div class="ticket-cabecera">
+            <div class="check" aria-hidden="true">✓</div>
+            <h1>Comprobante de pedido</h1>
+            <div class="ticket-codigo">{{ pedido.codigo }}</div>
+        </div>
+        <dl class="ticket-detalle">
+            <div><dt>Código</dt><dd>{{ pedido.codigo }}</dd></div>
+            <div><dt>Juego</dt><dd>{{ pedido.juego.nombre }}</dd></div>
+            <div><dt>Nombre</dt><dd>{{ pedido.nombre }}</dd></div>
+            <div><dt>Cantidad</dt><dd>{{ pedido.cantidad }}</dd></div>
+            <div><dt>Fecha y hora</dt><dd>{{ pedido.fecha|date:"d/m/Y H:i" }}</dd></div>
+        </dl>
+        <div class="ticket-total">
+            <span>Total</span>
+            <strong>{{ pedido.total_clp }}</strong>
+        </div>
+        <p class="ticket-nota">Retiro en tienda. Presenta este código al retirar tu pedido.</p>
+    </div>
+    <div class="ticket-acciones">
+        <a href="{% url 'catalogo:mis_pedidos' %}" class="btn btn-verde">Ver mis pedidos</a>
+        <a href="{% url 'catalogo:lista_juegos' %}" class="btn btn-claro">Volver al catálogo</a>
+    </div>
 </div>
 {% endblock %}

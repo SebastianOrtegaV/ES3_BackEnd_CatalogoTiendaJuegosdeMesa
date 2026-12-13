@@ -1,38 +1,63 @@
 {% extends "base.html" %}
 {% block titulo %}Catálogo de Juegos de Mesa{% endblock %}
 {% block contenido %}
-<h1>🎲 Catálogo de Juegos de Mesa</h1>
+<section class="portada">
+    <p class="sobretitulo">Catálogo en línea</p>
+    <h1>Encuentra tu próxima partida</h1>
+    <p class="subtitulo">Estrategia, familia, cooperativos y más. Elige tu juego, haz el pedido y retíralo en la tienda.</p>
 
-<form method="get" class="filtros">
-    <input type="text" name="q" value="{{ busqueda_actual }}" placeholder="Buscar juego">
-    <select name="categoria">
-        <option value="">Todas las categorías</option>
-        {% for c in categorias %}
-        <option value="{{ c.id }}" {% if categoria_actual == c.id|stringformat:"d" %}selected{% endif %}>
-            {{ c.nombre }}
-        </option>
-        {% endfor %}
-    </select>
-    <button type="submit">Buscar</button>
-</form>
+    <form method="get" class="buscador" role="search">
+        <input type="text" name="q" value="{{ busqueda_actual }}" placeholder="Buscar juego por nombre" aria-label="Buscar juego por nombre">
+        <select name="categoria" aria-label="Categoría">
+            <option value="">Todas las categorías</option>
+            {% for c in categorias %}
+            <option value="{{ c.id }}" {% if categoria_actual == c.id|stringformat:"d" %}selected{% endif %}>{{ c.nombre }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn">Buscar</button>
+    </form>
+</section>
+
+<div class="resumen">
+    <span><strong>{{ juegos|length }}</strong> {% if juegos|length == 1 %}juego encontrado{% else %}juegos encontrados{% endif %}</span>
+    {% if busqueda_actual or categoria_actual %}
+        <a href="{% url 'catalogo:lista_juegos' %}">Quitar filtros</a>
+    {% endif %}
+</div>
 
 <div class="grid">
     {% for juego in juegos %}
-        <div class="card">
-            <a href="{% url 'catalogo:detalle_juego' juego.pk %}">
-                {% if juego.imagen %}
-                    <img src="{{ juego.imagen.url }}" alt="{{ juego.nombre }}">
-                {% endif %}
-                <h3>{{ juego.nombre }}</h3>
+        <article class="card {% if juego.agotado %}card-agotado{% endif %}">
+            <a class="card-enlace" href="{% url 'catalogo:detalle_juego' juego.pk %}">
+                <div class="card-imagen">
+                    {% if juego.imagen %}
+                        <img src="{{ juego.imagen.url }}" alt="Caja de {{ juego.nombre }}" loading="lazy">
+                    {% else %}
+                        <span class="sin-imagen" aria-hidden="true">🎲</span>
+                    {% endif %}
+                    <span class="chip chip-categoria">{{ juego.categoria.nombre }}</span>
+                    {% if juego.agotado %}<span class="sello">Agotado</span>{% endif %}
+                </div>
+                <div class="card-cuerpo">
+                    <h3>{{ juego.nombre }}</h3>
+                    <p class="card-datos">
+                        <span>👥 {{ juego.jugadores }} jugadores</span>
+                        <span>🎂 +{{ juego.edad_minima }} años</span>
+                    </p>
+                    <div class="card-pie">
+                        <p class="precio">{{ juego.precio_clp }}</p>
+                        <span class="ver-mas">Ver detalle →</span>
+                    </div>
+                </div>
             </a>
-            <p>Categoría: <strong>{{ juego.categoria.nombre }}</strong></p>
-            <p class="precio">{{ juego.precio_clp }}</p>
-            {% if juego.agotado %}
-                <p><strong style="color:#c0392b;">Agotado</strong></p>
-            {% endif %}            
-        </div>
+        </article>
     {% empty %}
-        <p style="grid-column: 1/-1; text-align: center;">No hay juegos disponibles en este momento.</p>
+        <div class="vacio">
+            <span class="emoji" aria-hidden="true">🧩</span>
+            <h3>No encontramos juegos</h3>
+            <p>No hay juegos disponibles con esos criterios. Prueba con otra búsqueda o categoría.</p>
+            <a class="btn btn-verde" href="{% url 'catalogo:lista_juegos' %}">Ver todo el catálogo</a>
+        </div>
     {% endfor %}
 </div>
 {% endblock %}

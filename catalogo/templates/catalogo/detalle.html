@@ -1,54 +1,62 @@
 {% extends "base.html" %}
 {% block titulo %}{{ juego.nombre }} - Detalle{% endblock %}
 {% block contenido %}
-<div class="container">
-    <a href="{% url 'catalogo:lista_juegos' %}" class="btn-volver">← Volver al Catálogo</a>
+<a href="{% url 'catalogo:lista_juegos' %}" class="volver">← Volver al catálogo</a>
 
-    <div class="imagen-container">
+<div class="detalle">
+    <div class="detalle-imagen">
         {% if juego.imagen %}
-            <img src="{{ juego.imagen.url }}" alt="{{ juego.nombre }}">
-        {% endif %}
-    </div>
-
-    <div class="info">
-        <h1>{{ juego.nombre }}</h1>
-        {% if juego.agotado %}
-            <p><strong style="color:#c0392b;">Agotado</strong></p>
-        {% endif %}        
-        <p>Categoría: <strong>{{ juego.categoria.nombre }}</strong></p>
-        <p class="precio">{{ juego.precio_clp }}</p>
-        <p>Jugadores: <strong>{{ juego.jugadores }}</strong></p>
-        <p>Edad mínima: <strong>{{ juego.edad_minima }} años</strong></p>
-        <p>Stock disponible: <strong>{{ juego.stock }} unidades</strong></p>
-    </div>
-
-    <div class="descripcion">
-        <p><strong>Descripción:</strong></p>
-        <p>{{ juego.descripcion|default:"Sin descripción." }}</p>
-    </div>
-    <div class="pedido">
-        <h2>Haz tu pedido</h2>
-        {% if juego.agotado %}
-            <p><strong>Agotado:</strong> por ahora no se pueden hacer pedidos de este juego.</p>
-        {% elif not user.is_authenticated %}
-            <p>Para hacer un pedido debes
-                <a href="{% url 'cuentas:login' %}?next={{ request.path|urlencode }}">iniciar sesión</a>
-                o <a href="{% url 'cuentas:registro' %}">crear una cuenta</a>.</p>
+            <img src="{{ juego.imagen.url }}" alt="Caja de {{ juego.nombre }}">
         {% else %}
-            <p>Pedido a nombre de <strong>{{ user.get_full_name|default:user.username }}</strong> ({{ user.email }}).</p>
-            <form method="post" novalidate>
-                {% csrf_token %}
-                {{ form.non_field_errors }}
-                {% for campo in form %}
-                <p>
-                    {{ campo.label_tag }}
-                    {{ campo }}
-                    {{ campo.errors }}
-                </p>
-                {% endfor %}
-                <button type="submit">Hacer pedido</button>
-            </form>
+            <span class="sin-imagen" aria-hidden="true">🎲</span>
         {% endif %}
+        {% if juego.agotado %}<span class="sello">Agotado</span>{% endif %}
+    </div>
+
+    <div class="detalle-info">
+        <span class="chip chip-suave">{{ juego.categoria.nombre }}</span>
+        <h1>{{ juego.nombre }}</h1>
+        <p class="detalle-precio">{{ juego.precio_clp }}</p>
+
+        <div class="datos">
+            <div class="dato"><span>Jugadores</span><strong>{{ juego.jugadores }}</strong></div>
+            <div class="dato"><span>Edad mínima</span><strong>{{ juego.edad_minima }} años</strong></div>
+            <div class="dato"><span>Stock</span><strong>{{ juego.stock }} unidades</strong></div>
+        </div>
+
+        {% if juego.agotado %}
+            <p class="estado-stock agotado">Agotado</p>
+        {% else %}
+            <p class="estado-stock ok">Disponible para retiro en tienda</p>
+        {% endif %}
+
+        <p class="descripcion">{{ juego.descripcion|default:"Sin descripción." }}</p>
+
+        <section class="panel {% if juego.agotado %}panel-agotado{% endif %}">
+            <h2>Haz tu pedido</h2>
+            {% if juego.agotado %}
+                <p><strong>Agotado:</strong> por ahora no se pueden hacer pedidos de este juego.</p>
+            {% elif not user.is_authenticated %}
+                <p>Para hacer un pedido debes
+                    <a href="{% url 'cuentas:login' %}?next={{ request.path|urlencode }}">iniciar sesión</a>
+                    o <a href="{% url 'cuentas:registro' %}">crear una cuenta</a>.</p>
+                <a class="btn btn-verde btn-ancho" href="{% url 'cuentas:login' %}?next={{ request.path|urlencode }}">Iniciar sesión para pedir</a>
+            {% else %}
+                <p class="pedido-cuenta">Pedido a nombre de <strong>{{ user.get_full_name|default:user.username }}</strong> ({{ user.email }}).</p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+                    {% for campo in form %}
+                    <div class="campo">
+                        {{ campo.label_tag }}
+                        {{ campo }}
+                        {{ campo.errors }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-ancho">Hacer pedido</button>
+                </form>
+            {% endif %}
+        </section>
     </div>
 </div>
 {% endblock %}
